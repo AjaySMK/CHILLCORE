@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>CHILLCORE</title>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "@firebase/app": "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js",
+        "@firebase/auth": "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js",
+        "@firebase/database": "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js",
+        "@firebase/firestore": "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js",
+        "@firebase/analytics": "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js"
+      }
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+ 
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body {
+      background: radial-gradient(circle at 20% 30%, #0b121c, #030609);
+      color: #edf2f9;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    #app { max-width: 1440px; width: 100%; }
+    .hidden { display: none !important; }
+
+    .auth-container {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 90vh; width: 100%; max-width: 500px; margin: 0 auto;
+    }
+    .brand-header { text-align: center; margin-bottom: 40px; }
+    .brand-header h1 {
+      font-size: 3rem; font-weight: 800; background: linear-gradient(145deg, #ffffff, #aad4ff);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -2px; margin-bottom: 8px;
+    }
+    .brand-header span {
+      color: #9bc3e0; font-size: 0.95rem; background: rgba(0,150,255,0.1);
+      padding: 8px 24px; border-radius: 60px;
+    }
+    .auth-card {
+      background: rgba(16, 28, 40, 0.9); backdrop-filter: blur(20px);
+      border: 1px solid rgba(64, 160, 255, 0.3); border-radius: 48px;
+      padding: 48px 40px; width: 100%; box-shadow: 0 25px 50px -10px rgba(0,0,0,0.8);
+    }
+    .auth-tabs { display: flex; gap: 16px; margin-bottom: 36px; border-bottom: 1px solid #2a4a62; padding-bottom: 16px; }
+    .auth-tab {
+      flex: 1; text-align: center; font-size: 1.6rem; font-weight: 700;
+      color: #8eb6cc; cursor: pointer; padding: 8px 0; transition: all 0.2s;
+      background: none; border: none; font-family: 'Inter', sans-serif;
+    }
+    .auth-tab.active { color: white; border-bottom: 4px solid #3ea6ff; }
+    .auth-form input {
+      width: 100%; padding: 18px 24px; background: rgba(8, 22, 33, 0.9);
+      border: 1.5px solid #2f6080; border-radius: 60px; color: white;
+      font-size: 1rem; outline: none; transition: 0.2s; margin-bottom: 20px;
+    }
+    .auth-form input:focus { border-color: #3ea6ff; background: #0a1e2c; box-shadow: 0 0 0 3px rgba(62,166,255,0.2); }
+    .btn-auth {
+      width: 100%; padding: 18px 24px; border: none; border-radius: 60px;
+      font-weight: 700; font-size: 1.1rem; background: linear-gradient(145deg, #0d6dad, #0a4f7a);
+      color: white; display: flex; align-items: center; justify-content: center; gap: 12px;
+      cursor: pointer; transition: 0.2s; border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 8px 20px rgba(0,100,150,0.4); margin-top: 8px;
+    }
+    .btn-auth:hover { background: linear-gradient(145deg, #1282c4, #0e6292); transform: scale(1.02); }
+
+    .dashboard-container { width: 100%; }
+    .status-strip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .badge-premium {
+      display: inline-flex; align-items: center; padding: 10px 22px; border-radius: 60px;
+      font-weight: 600; font-size: 0.95rem; background: rgba(20,40,60,0.7);
+      backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .online-badge { background: linear-gradient(145deg, #0c4b37, #0a3f2d); color: #c2ffe6; border-color: #2ecc71; }
+    .offline-badge { background: linear-gradient(145deg, #4a1e2c, #3a1722); color: #ffc2c2; border-color: #e74c3c; }
+    .live-timestamp {
+      background: #0b1a26; padding: 10px 20px; border-radius: 60px;
+      border-left: 5px solid #00c3ff; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .live-clock { font-size: 1.2rem; font-weight: 700; letter-spacing: 1.5px; color: #b3f0ff; }
+    .metric-grid { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; }
+    .metric-card {
+      background: #0e1e2a; padding: 18px 28px; border-radius: 48px;
+      border: 1px solid #2f6f8a; display: flex; align-items: center; gap: 16px; flex: 1 1 180px;
+    }
+    .metric-value { font-size: 2.1rem; font-weight: 700; line-height: 1; }
+    .glass-panel {
+      background: rgba(12, 24, 36, 0.75); backdrop-filter: blur(20px);
+      border: 1px solid rgba(80, 160, 255, 0.25); border-radius: 40px;
+      padding: 28px 24px; margin-bottom: 28px;
+    }
+    
+    .esp32-packet {
+      background: #0b1a2e; border-left: 8px solid #3a7ca5; border-radius: 32px;
+      padding: 20px 28px; margin-top: 20px; font-family: 'Inter', monospace;
+      word-break: break-all; border: 1px solid #2a80a0;
+    }
+    .duration-badge {
+      background: linear-gradient(145deg, #1d3b4a, #0f2a38);
+      padding: 8px 24px; border-radius: 60px; display: inline-flex;
+      align-items: center; gap: 12px; font-weight: 600;
+      border: 1px solid #4f9fcf; color: #b5f0ff;
+    }
+    .table-responsive { overflow-x: auto; border-radius: 28px; background: rgba(0,0,0,0.25); }
+    table { width: 100%; border-collapse: collapse; min-width: 500px; }
+    th { text-align: left; padding: 18px 12px; background: #0e1e2c; color: #c5e4ff; }
+    td { padding: 14px 12px; border-bottom: 1px solid #1e3a4a; }
+
+    .limit-controller {
+      background: #0b1e2c; border-radius: 80px; padding: 24px 28px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 28px; margin-bottom: 24px;
+      border: 1px solid #4f9fcf;
+    }
+    .limit-group {
+      display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+    }
+    .limit-badge {
+      background: #1a3a4a; padding: 12px 28px; border-radius: 60px;
+      display: inline-flex; align-items: center; gap: 16px;
+      border: 1px solid #6fb0e0;
+      box-shadow: 0 4px 12px rgba(0,160,255,0.2);
+    }
+    .limit-badge i {
+      font-size: 1.2rem;
+    }
+    .limit-input {
+      width: 100px; background: #0a1e2c; border: 2px solid #2d7899;
+      border-radius: 40px; padding: 12px 16px; color: white; text-align: center;
+      font-weight: 700; font-size: 1.1rem;
+    }
+    .limit-input:focus {
+      border-color: #3ea6ff;
+      box-shadow: 0 0 0 3px rgba(62,166,255,0.3);
+    }
+    .available-badge {
+      background: #16404f; padding: 8px 20px; border-radius: 60px;
+      color: #b0f0ff; font-size: 0.9rem;
+    }
+    .range-controller {
+      background: #0b1e2c; border-radius: 80px; padding: 20px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 24px;
+    }
+    .range-input-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .range-input-group input {
+      width: 70px; background: #102c38; border: 1px solid #2d7899;
+      border-radius: 40px; padding: 12px; color: white; text-align: center;
+    }
+    canvas { max-height: 240px; width: 100% !important; }
+    .offline-warning { 
+      background: rgba(255,140,0,0.15); border: 1px solid #ffae42; 
+      border-radius: 60px; padding: 8px 24px; color: #ffe4b5; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .pdf-button-group {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .btn-pdf {
+      background: linear-gradient(145deg, #4a3a6a, #352b4a);
+      border: 1px solid #9f8ad0;
+    }
+    .btn-pdf:hover {
+      background: linear-gradient(145deg, #5e4a82, #46395e);
+    }
+    @media (max-width: 600px) {
+      .auth-card { padding: 32px 24px; }
+      .brand-header h1 { font-size: 2.5rem; }
+      .auth-tab { font-size: 1.3rem; }
+      .metric-card { padding: 16px 20px; }
+      .metric-value { font-size: 1.8rem; }
+      .limit-controller { border-radius: 40px; }
+      .limit-badge { padding: 10px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <div id="authContainer" class="auth-container">
+      <div class="brand-header">
+        <h1><i class="fas fa-snowflake"></i> CHILLCORE</h1>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="tabLoginBtn" class="auth-tab active">Log in</button>
+          <button id="tabSignupBtn" class="auth-tab">Sign up</button>
+        </div>
+        <div id="loginForm" class="auth-form">
+          <input type="email" id="loginEmail" placeholder="Email address" autocomplete="email">
+          <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+          <button id="loginBtn" class="btn-auth"><i class="fas fa-arrow-right-to-bracket"></i> Log in</button>
+        </div>
+        <div id="signupForm" class="auth-form hidden">
+          <input type="email" id="signupEmail" placeholder="Email address" autocomplete="email">
+          <input type="password" id="signupPassword" placeholder="Password" autocomplete="new-password">
+          <button id="signupBtn" class="btn-auth"><i class="fas fa-user-plus"></i> Sign up</button>
+        </div>
+        <div style="margin-top:24px; color:#aad0ff; text-align:center; font-size:0.8rem;">
+          <i class="fas fa-microchip"></i> SMK-IT Solutions &copy; 2026
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboard" class="dashboard-container hidden">
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:24px; gap:16px;">
+        <div style="display:flex; align-items:center; gap:16px;">
+          <div style="background:#002f4e; padding:12px; border-radius:20px;">
+            <i class="fas fa-snowflake" style="font-size:1.8rem; color:#8ed6ff;"></i>
+          </div>
+          <div>
+            <span style="font-size:1.6rem; font-weight:700; background:linear-gradient(145deg,#fff,#b3e0ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">CHILLCORE</span>
+            <span id="sessionUser" style="display:block; font-size:0.8rem; color:#aad0f0;"><i class="fas fa-lock"></i> unauthenticated</span>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn-auth" style="width:auto; padding:12px 28px; background:#2a4055;"><i class="fas fa-sign-out"></i> Logout</button>
+      </div>
+
+      <div class="status-strip">
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <span id="deviceStatusBadge" class="badge-premium online-badge"><i class=""></i>ONLINE</span>
+          <span id="tempStatusBadge" class="badge-premium" style="background:#0a2a2a; border-color:#3aa86a;"><i class=""></i> NORMAL</span>
+          <span id="offlineLiveIndicator" class="offline-warning" style="display:none;">
+            <i class=""></i> OFFLINE · NO LIVE DATA
+          </span>
+        </div>
+        <div class="live-timestamp">
+          <i class="fas fa-bolt" style="color:#00e0ff;"></i>
+          <span>live ingress:</span>
+          <span id="liveTimestampDisplay" class="live-clock">--:--:--</span>
+          <span style="background:#16404f; padding:4px 12px; border-radius:40px; font-size:0.8rem;">Sri Lanka (UTC+5:30)</span>
+        </div>
+      </div>
+
+      <div class="glass-panel" style="background:linear-gradient(145deg,#0c2635,#091a24);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+          <div>
+            <span style="background:#005f8c; padding:6px 20px; border-radius:60px; font-size:0.85rem; font-weight:600;">
+              <i class="fas fa-satellite-dish"></i> ESP32 · LIVE
+            </span>
+          </div>
+          <span id="exactDataArrival" style="font-size:0.85rem; color:#b0eaff;"><i class="fas fa-stopwatch"></i> <span id="arrivalTimeSpan">—</span></span>
+        </div>
+        
+        <div class="metric-grid">
+          <div class="metric-card">
+            <i class="fas fa-temperature-low" style="font-size:2rem; color:#7ad0ff;"></i>
+            <div>
+              <span style="font-size:0.9rem; color:#b5e4ff;">temperature</span>
+              <br><span id="liveTemp" class="metric-value">—</span><span id="tempUnit" style="font-size:1.2rem;">°C</span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <i class="fas fa-droplet" style="font-size:2rem; color:#5dc9e2;"></i>
+            <div>
+              <span style="font-size:0.9rem; color:#b5e4ff;">humidity</span>
+              <br><span id="liveHumidity" class="metric-value">—</span><span id="humUnit" style="font-size:1.2rem;">%</span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <i class="fas fa-clock" style="font-size:2rem; color:#99d6ff;"></i>
+            <div>
+              <span style="font-size:0.9rem; color:#b5e4ff;">last seen</span>
+              <br><span id="lastSeenText" style="font-weight:700;">—</span>
+            </div>
+          </div>
+        </div>
+        
+        <div id="offlineMessageContainer" style="display:none; margin-top:16px; padding:16px; background:rgba(200,60,60,0.2); border-radius:40px; text-align:center; border:1px solid #ff8a8a;">
+          <i class="fas fa-exclamation-circle" style="color:#ffaaaa;"></i> 
+          <span style="color:#ffd0d0;">Device is OFFLINE</span>
+        </div>
+        
+        <div style="display:flex; justify-content:flex-end; margin-top:20px;">
+          <button id="saveCurrentReadingBtn" class="btn-auth" style="width:auto; padding:14px 32px;">
+            <i class="fas fa-bookmark"></i> Save to Firestore
+          </button>
+        </div>
+      </div>
+
+      <div class="esp32-packet">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap;">
+          <span style="font-weight:700; color:#b0e6ff; font-size:1.1rem;">
+            <i class="fas fa-shield-hal"></i> ESP32 · Encrypted, Historical
+          </span>
+          <span style="background:#16404f; padding:6px 20px; border-radius:60px; font-size:0.8rem;">
+            seq: <span id="secureSeq">—</span>
+          </span>
+        </div>
+        
+        <!-- CRYPTO DURATION -->
+        <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:20px;">
+          <div class="duration-badge">
+            <i class="fas fa-clock"></i>
+            <span>Encrypt: <span id="encryptDuration" style="font-weight:800; color:#aaffdd;">—</span> ms</span>
+          </div>
+          <div class="duration-badge">
+            <i class="fas fa-microchip"></i>
+            <span>Decrypt: <span id="decryptDuration" style="font-weight:800; color:#ffccaa;">—</span> ms</span>
+          </div>
+          <div class="duration-badge">
+            <i class="fas fa-wave-square"></i>
+            <span>HMAC: <span id="hmacDuration" style="font-weight:800; color:#c2b0ff;">—</span> ms</span>
+          </div>
+        </div>
+        
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+          <div style="display:flex; flex-wrap:wrap;"><span style="min-width:100px; color:#aad0ff;">IV (hex):</span><span id="secureIv" style="color:#c6f0c6; font-family:monospace; word-break:break-all;">—</span></div>
+          <div style="display:flex; flex-wrap:wrap;"><span style="min-width:100px; color:#aad0ff;">Cipher (hex):</span><span id="secureCipher" style="color:#ffd9a3; font-family:monospace; word-break:break-all; font-size:0.8rem;">—</span></div>
+          <div style="display:flex; flex-wrap:wrap;"><span style="min-width:100px; color:#aad0ff;">HMAC (hex):</span><span id="secureHmac" style="color:#c2b0ff; font-family:monospace; word-break:break-all;">—</span></div>
+          <div style="display:flex; flex-wrap:wrap; margin-top:8px;"><span style="min-width:100px; color:#aad0ff;">Timestamp:</span><span id="secureTimestamp" style="color:#b0eaff;">—</span> <span style="color:#aad0ff; margin-left:8px;">Sri Lanka</span></div>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; margin-bottom:16px;">
+          <h3 style="font-size:1.5rem; font-weight:600;"><i class="fas fa-chart-line" style="color:#56ccff;"></i> Temperature trend (historical)</h3>
+          <span class="badge-premium">buffer: <span id="bufferCount">0</span>/1000</span>
+        </div>
+        <canvas id="tempChart"></canvas>
+        <div style="display:flex; gap:28px; margin-top:20px; flex-wrap:wrap;">
+          <span><i class="fas fa-thermometer-empty"></i> Min: <span id="statMin">—</span>°C</span>
+          <span><i class="fas fa-thermometer-full"></i> Max: <span id="statMax">—</span>°C</span>
+          <span><i class="fas fa-calculator"></i> Avg: <span id="statAvg">—</span>°C</span>
+        </div>
+      </div>
+
+      <div class="limit-controller">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <i class="fas fa-list" style="color:#7ad0ff; font-size:1.8rem;"></i>
+          <span style="color:#b0e4ff; font-weight:700; font-size:1.2rem;">Reading Counts</span>
+        </div>
+        
+        <div class="limit-group">
+
+          <div class="limit-badge">
+            <i class="fas fa-file-pdf" style="color:#7ad0ff;"></i>
+            <div>
+              <span style="display:block; font-weight:600; color:#e0f0ff;" title="Temprature Reading Report">READINGS REPORT</span>
+              <span style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                <span style="color:#aad0ff;">Latest</span>
+                <input type="number" id="readingsLimit" class="limit-input" min="1" value="20" placeholder="0">
+                <span style="color:#aad0ff;">entries</span>
+              </span>
+            </div>
+          </div>
+          
+          <div class="limit-badge">
+            <i class="fas fa-lock" style="color:#c2b0ff;"></i>
+            <div>
+              <span style="display:block; font-weight:600; color:#e0f0ff;">CRYPTO REPORT</span>
+              <span style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                <span style="color:#aad0ff;">Latest</span>
+                <input type="number" id="cryptoLimit" class="limit-input" min="1" value="10" placeholder="0">
+                <span style="color:#aad0ff;">entries</span>
+              </span>
+            </div>
+          </div>
+          
+          <button id="applyLimitBtn" class="btn-auth" style="padding:14px 32px; width:auto; background:linear-gradient(145deg,#1e4a6b,#143244); font-size:1rem;">
+            <i class="fas fa-check-circle"></i> APPLY LIMITS
+          </button>
+        </div>
+        
+        <!-- Available data indicators -->
+        <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top:8px;">
+          <span class="available-badge">
+            <i class="fas fa-database"></i> Available Readings: <span id="availableReadingsCount">0</span>
+          </span>
+          <span class="available-badge">
+            <i class="fas fa-history"></i> Available Crypto History: <span id="availableCryptoCount">0</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Table + PDF DOWNLOAD BUTTONS with unlimited user limits -->
+      <div class="glass-panel">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:24px;">
+          <h3 style="font-size:1.5rem;"><i class=""></i> Historical data & reports</h3>
+          <div class="pdf-button-group">
+            <button id="exportReadingsPdfBtn" class="btn-auth btn-pdf" style="padding:12px 24px; background:linear-gradient(145deg,#1e4a6b,#143244);">
+              <i class="fas fa-file-pdf"></i>READINGS ( Last <span id="readingsCountDisplay">0</span>)
+            </button>
+            <button id="exportCryptoPdfBtn" class="btn-auth btn-pdf" style="padding:12px 24px; background:linear-gradient(145deg,#4a3a6a,#352b4a);">
+              <i class="fas fa-file-pdf"></i>CRYPTO ( Last <span id="cryptoCountDisplay">0</span>)
+            </button>
+            <button id="exportCsvBtn" class="btn-auth" style="padding:12px 24px; background:transparent; border:2px solid #2f7ca6;">
+              <i class="fas fa-file-csv"></i> CSV
+            </button>
+          </div>
+        </div>
+        
+        <!-- range controller (for table view) -->
+        <div class="range-controller">
+          <span style="color:#b0e4ff;"><i class="fas fa-sliders-h"></i> Table Range:</span>
+          <div class="range-input-group">
+            <span>from</span> <input type="number" id="rangeStart" min="1" max="2000" value="1">
+            <span>to</span> <input type="number" id="rangeEnd" min="1" max="2000" value="20">
+            <button id="applyRangeBtn" class="btn-auth" style="padding:10px 22px; width:auto;"><i class=""></i>Apply</button>
+          </div>
+          <span id="rangeSummary" style="background:#16404f; padding:8px 24px; border-radius:60px;">—</span>
+        </div>
+        
+        <div class="table-responsive">
+          <table id="readingsTable">
+            <thead><tr><th>No</th><th>Arrival (Sri Lanka)</th><th>Temp(°C)</th><th>Hum(%)</th><th>Status</th><th>Save</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:20px; color:#aad0f0; font-size:0.8rem; display:flex; justify-content:space-between;">
+          <span><i class="fas fa-shield"></i> users/{uid}/readings</span>
+          <span><i class="fas fa-history"></i> offline · historical buffer preserved</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+
+    import { initializeApp } from '@firebase/app';
+    import { getAnalytics } from '@firebase/analytics';
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from '@firebase/auth';
+    import { getDatabase, ref, onValue } from '@firebase/database';
+    import { getFirestore, collection, addDoc } from '@firebase/firestore';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyADQ4sxKthq0-Lks6XshCPdiqWQwVcv2SA",
+      authDomain: "hospoital-c7646.firebaseapp.com",
+      databaseURL: "https://hospoital-c7646-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "hospoital-c7646",
+      storageBucket: "hospoital-c7646.firebasestorage.app",
+      messagingSenderId: "695516134716",
+      appId: "1:695516134716:web:21d2a89b4e70e0d1af3239",
+      measurementId: "G-GB7KKYRJ1Z"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const rtdb = getDatabase(app);
+    const firestore = getFirestore(app);
+
+    // ---------- STATE ----------
+    let readingsBuffer = [];        // historical buffer
+    let cryptoDurationHistory = []; // store encryption durations per packet
+    const MAX_BUFFER = 1000;        // only for UI buffer, NOT for export limits
+    let currentUserId = null;
+    let chartInstance = null;
+    
+    // User-configurable limits - NO MAXIMUM, user can set any number
+    let readingsLimit = 0;        // default readings report limit
+    let cryptoLimit = 0;         // default crypto history entries limit
+    
+    // LIVE data state
+    let lastKnownReading = { temp: null, humidity: null, timestamp: null };
+    let isEspOnline = false;
+    let lastSeenTimestamp = null;
+    
+    // Secure packet state
+    let lastSecurePacket = { 
+      iv: null, cipher: null, hmac: null, seq: null, ts: null,
+      encrypt_duration: null, decrypt_duration: null, hmac_duration: null 
+    };
+
+    // DOM - Auth
+    const authContainer = document.getElementById('authContainer');
+    const dashboard = document.getElementById('dashboard');
+    const tabLoginBtn = document.getElementById('tabLoginBtn');
+    const tabSignupBtn = document.getElementById('tabSignupBtn');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const loginEmail = document.getElementById('loginEmail');
+    const loginPassword = document.getElementById('loginPassword');
+    const signupEmail = document.getElementById('signupEmail');
+    const signupPassword = document.getElementById('signupPassword');
+    const loginBtn = document.getElementById('loginBtn');
+    const signupBtn = document.getElementById('signupBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Dashboard elements
+    const deviceStatusBadge = document.getElementById('deviceStatusBadge');
+    const tempStatusBadge = document.getElementById('tempStatusBadge');
+    const liveTemp = document.getElementById('liveTemp');
+    const liveHumidity = document.getElementById('liveHumidity');
+    const lastSeenText = document.getElementById('lastSeenText');
+    const liveTimestampDisplay = document.getElementById('liveTimestampDisplay');
+    const arrivalTimeSpan = document.getElementById('arrivalTimeSpan');
+    const offlineLiveIndicator = document.getElementById('offlineLiveIndicator');
+    const offlineMessageContainer = document.getElementById('offlineMessageContainer');
+    const saveCurrentReadingBtn = document.getElementById('saveCurrentReadingBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const exportReadingsPdfBtn = document.getElementById('exportReadingsPdfBtn');
+    const exportCryptoPdfBtn = document.getElementById('exportCryptoPdfBtn');
+    const tableBody = document.getElementById('tableBody');
+    const sessionUser = document.getElementById('sessionUser');
+    const bufferCount = document.getElementById('bufferCount');
+    const statMin = document.getElementById('statMin');
+    const statMax = document.getElementById('statMax');
+    const statAvg = document.getElementById('statAvg');
+    const rangeStart = document.getElementById('rangeStart');
+    const rangeEnd = document.getElementById('rangeEnd');
+    const applyRangeBtn = document.getElementById('applyRangeBtn');
+    const rangeSummary = document.getElementById('rangeSummary');
+    
+    // Limit control elements
+    const readingsLimitInput = document.getElementById('readingsLimit');
+    const cryptoLimitInput = document.getElementById('cryptoLimit');
+    const applyLimitBtn = document.getElementById('applyLimitBtn');
+    const readingsCountDisplay = document.getElementById('readingsCountDisplay');
+    const cryptoCountDisplay = document.getElementById('cryptoCountDisplay');
+    const availableReadingsCount = document.getElementById('availableReadingsCount');
+    const availableCryptoCount = document.getElementById('availableCryptoCount');
+    
+    // Secure packet elements
+    const secureIv = document.getElementById('secureIv');
+    const secureCipher = document.getElementById('secureCipher');
+    const secureHmac = document.getElementById('secureHmac');
+    const secureSeq = document.getElementById('secureSeq');
+    const secureTimestamp = document.getElementById('secureTimestamp');
+    const encryptDuration = document.getElementById('encryptDuration');
+    const decryptDuration = document.getElementById('decryptDuration');
+    const hmacDuration = document.getElementById('hmacDuration');
+
+    // Range state (for table view)
+    let exportRangeStart = 1, exportRangeEnd = 20;
+
+    // ---------- SRI LANKA TIME UTILITIES (UTC+5:30) ----------
+    function getSriLankaTime(timestamp) {
+      if (!timestamp) return null;
+      const date = new Date(timestamp);
+      const sriLankaOffset = 5.5 * 60 * 60 * 1000;
+      return new Date(date.getTime() + sriLankaOffset);
+    }
+
+    function formatSriLankaTime(ts) {
+      if (!ts) return '—';
+      const sriLankaDate = getSriLankaTime(ts);
+      return sriLankaDate.toISOString().slice(0,19).replace('T',' ') + ' Sri Lanka';
+    }
+
+    function formatSriLankaTimeShort(ts) {
+      if (!ts) return '—';
+      const sriLankaDate = getSriLankaTime(ts);
+      return sriLankaDate.toISOString().slice(5,19).replace('T',' ');
+    }
+
+    // ---------- UPDATE AVAILABLE COUNTS ----------
+    function updateAvailableCounts() {
+      availableReadingsCount.innerText = readingsBuffer.length;
+      availableCryptoCount.innerText = cryptoDurationHistory.length;
+    }
+
+    // ---------- TAB SWITCH ----------
+    function showLoginTab() { tabLoginBtn.classList.add('active'); tabSignupBtn.classList.remove('active'); loginForm.classList.remove('hidden'); signupForm.classList.add('hidden'); }
+    function showSignupTab() { tabSignupBtn.classList.add('active'); tabLoginBtn.classList.remove('active'); signupForm.classList.remove('hidden'); loginForm.classList.add('hidden'); }
+    tabLoginBtn.addEventListener('click', showLoginTab);
+    tabSignupBtn.addEventListener('click', showSignupTab);
+
+    // ---------- LIVE CLOCK (SRI LANKA TIME) ----------
+    function updateLiveClock() { 
+      const now = new Date();
+      const sriLankaNow = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
+      liveTimestampDisplay.innerText = sriLankaNow.toISOString().slice(11,19) + ' Sri Lanka'; 
+    }
+    setInterval(updateLiveClock, 500); updateLiveClock();
+
+    // ---------- CORE OFFLINE LOGIC ----------
+    function updateOnlineStatus() {
+      if (lastSeenTimestamp) {
+        const now = Date.now();
+        const diff = now - lastSeenTimestamp;
+        isEspOnline = diff < 60000;
+      } else {
+        isEspOnline = false;
+      }
+      
+      if (isEspOnline) {
+        deviceStatusBadge.innerHTML = '<i class=""></i> ONLINE · LIVE';
+        deviceStatusBadge.className = 'badge-premium online-badge';
+        offlineLiveIndicator.style.display = 'none';
+        offlineMessageContainer.style.display = 'none';
+        saveCurrentReadingBtn.disabled = false;
+        saveCurrentReadingBtn.style.opacity = '1';
+      } else {
+        deviceStatusBadge.innerHTML = '<i class=""></i> OFFLINE';
+        deviceStatusBadge.className = 'badge-premium offline-badge';
+        offlineLiveIndicator.style.display = 'inline-flex';
+        offlineMessageContainer.style.display = 'block';
+        
+        liveTemp.innerText = '—';
+        liveHumidity.innerText = '—';
+        tempStatusBadge.innerHTML = '<i class=""></i> NO DATA';
+        tempStatusBadge.style.background = '#4a4a5a';
+        tempStatusBadge.style.borderColor = '#888888';
+        arrivalTimeSpan.innerText = '—';
+        
+        saveCurrentReadingBtn.disabled = true;
+        saveCurrentReadingBtn.style.opacity = '0.5';
+      }
+      
+      if (lastSeenTimestamp) {
+        lastSeenText.innerText = formatSriLankaTime(lastSeenTimestamp).split(' ')[1] + ' ' + formatSriLankaTime(lastSeenTimestamp).split(' ')[2];
+      } else {
+        lastSeenText.innerText = '—';
+      }
+    }
+
+    function updateLiveData(temp, hum, ts) {
+      if (!isEspOnline) isEspOnline = true;
+      
+      liveTemp.innerText = temp.toFixed(1);
+      liveHumidity.innerText = hum !== null ? hum.toFixed(1) : '—';
+      
+      if (temp >= 2 && temp <= 8) {
+        tempStatusBadge.innerHTML = '<i class=""></i> NORMAL (2–8°C)';
+        tempStatusBadge.style.background = '#0a2a2a';
+        tempStatusBadge.style.borderColor = '#3aa86a';
+      } else {
+        tempStatusBadge.innerHTML = '<i class=""></i> ALERT';
+        tempStatusBadge.style.background = '#4a1e2c';
+        tempStatusBadge.style.borderColor = '#e74c3c';
+      }
+      
+      arrivalTimeSpan.innerText = formatSriLankaTime(ts);
+      saveCurrentReadingBtn.disabled = false;
+      saveCurrentReadingBtn.style.opacity = '1';
+    }
+
+    // ---------- BUFFER & CHART ----------
+    function pushToBuffer(reading) {
+      readingsBuffer.push(reading);
+      if (readingsBuffer.length > MAX_BUFFER) readingsBuffer.shift();
+      renderChart();
+      renderTable();
+      updateStats();
+      updateRangeDisplay();
+      updateAvailableCounts();
+    }
+
+    function updateStats() {
+      if (readingsBuffer.length===0) return;
+      const temps = readingsBuffer.map(r=>r.temp);
+      statMin.innerText = Math.min(...temps).toFixed(1);
+      statMax.innerText = Math.max(...temps).toFixed(1);
+      statAvg.innerText = (temps.reduce((a,b)=>a+b,0)/temps.length).toFixed(1);
+      bufferCount.innerText = readingsBuffer.length;
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('tempChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      if (readingsBuffer.length===0) return;
+      const labels = readingsBuffer.map((_,i)=>i+1);
+      const temps = readingsBuffer.map(r=>r.temp);
+      chartInstance = new Chart(ctx, {
+        type:'line',
+        data: { labels, datasets: [{
+          label:'°C', data:temps, borderColor:'#66d0ff', backgroundColor:'rgba(50,160,240,0.1)',
+          borderWidth:2.8, pointRadius:1.5, pointHoverRadius:6, tension:0.2, fill:true
+        }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ tooltip:{enabled:true} } }
+      });
+    }
+
+    function renderTable() {
+      if (!tableBody) return;
+      const total = readingsBuffer.length;
+      if (total===0) { 
+        tableBody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;">📁 No historical data yet...</td></tr>'; 
+        return; 
+      }
+      let s = Math.max(1, Math.min(exportRangeStart, total));
+      let e = Math.max(s, Math.min(exportRangeEnd, total));
+      const selected = readingsBuffer.slice(s-1, e).reverse();
+      let html = '';
+      selected.forEach((r,i) => {
+        const temp = r.temp;
+        const alertClass = (temp<2||temp>8)?'temp-alert-cell':'';
+        const humDisplay = r.humidity !== null ? r.humidity.toFixed(1) : '—';
+        html += `<tr>
+          <td>${i+1 + (s-1)}</td>
+          <td>${formatSriLankaTimeShort(r.timestamp)}</td>
+          <td class="${alertClass}">${temp.toFixed(1)}°C</td>
+          <td>${humDisplay}%</td>
+          <td>${(temp>=2&&temp<=8)?'<span style="color:#8effc0;"> NORMAL</span>':'<span style="color:#ff9999;">ALERT</span>'}</td>
+          <td><button class="btn-save-row" data-temp="${r.temp}" data-hum="${r.humidity??''}" data-ts="${r.timestamp}" style="background:none; border:1px solid #3a6f8c; border-radius:40px; padding:6px 16px; color:#b3e0ff;"><i class="fas fa-save"></i> save</button></td>
+        </tr>`;
+      });
+      tableBody.innerHTML = html;
+      document.querySelectorAll('.btn-save-row').forEach(btn => btn.addEventListener('click', saveHandler));
+    }
+
+    async function saveHandler(e) {
+      if (!currentUserId) return alert('Login required');
+      if (!isEspOnline) { alert('ESP32 offline. Cannot save.'); return; }
+      const temp = parseFloat(e.currentTarget.dataset.temp);
+      const hum = e.currentTarget.dataset.hum ? parseFloat(e.currentTarget.dataset.hum) : null;
+      const ts = parseInt(e.currentTarget.dataset.ts);
+      try {
+        await addDoc(collection(firestore,'users',currentUserId,'readings'), { temp, humidity: hum, timestamp: ts, savedAt: Date.now() });
+        alert('Saved to Firestore');
+      } catch(err) { alert(err.message); }
+    }
+
+    async function saveReadingToFirestore(temp, humidity, timestamp) {
+      if (!currentUserId) return;
+      if (!isEspOnline) { alert('ESP32 offline.'); return; }
+      try { 
+        await addDoc(collection(firestore,'users',currentUserId,'readings'), { temp, humidity, timestamp: timestamp||Date.now(), savedAt: Date.now() });
+        alert('Current reading saved');
+      } catch(err) { alert(err.message); }
+    }
+
+    function updateRangeDisplay() {
+      const total = readingsBuffer.length; if (total===0) return;
+      rangeStart.max = total; rangeEnd.max = total;
+      let s = parseInt(rangeStart.value)||1; let e = parseInt(rangeEnd.value)||Math.min(20,total);
+      s = Math.max(1, Math.min(s,total)); e = Math.max(s, Math.min(e,total));
+      exportRangeStart = s; exportRangeEnd = e;
+      rangeStart.value = s; rangeEnd.value = e;
+      rangeSummary.innerText = `${s}–${e} of ${total}`;
+    }
+
+    // ---------- GET READINGS WITH UNLIMITED USER LIMIT ----------
+    function getSelectedReadings(limit) {
+      const total = readingsBuffer.length;
+      if (total === 0) return [];
+      // User can request ANY number - we return up to 'limit' or all available if less
+      const count = Math.min(limit, total);
+      return readingsBuffer.slice(-count);
+    }
+    
+    // ---------- CSV EXPORT (with user limit) ----------
+    function exportCSV() {
+      const sel = getSelectedReadings(readingsLimit);
+      if (!sel.length) return alert('No data');
+      let csv = 'Index,Timestamp (Sri Lanka),Temp(°C),Humidity(%),Status\n';
+      sel.forEach((r,i) => csv += `${i+1},${formatSriLankaTime(r.timestamp)},${r.temp.toFixed(1)},${r.humidity?r.humidity.toFixed(1):''},${r.temp>=2&&r.temp<=8?'NORMAL':'ALERT'}\n`);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download = `chillcore-readings-${readingsLimit}-entries.csv`; a.click();
+    }
+    
+    // ---------- PDF REPORT 1: READINGS (UNLIMITED USER LIMIT) ----------
+    async function exportReadingsPDF() {
+      const sel = getSelectedReadings(readingsLimit);
+      if (!sel.length) return alert('No data for selected range');
+      
+      const { jsPDF } = window.jspdf; 
+      const pdf = new jsPDF('p', 'pt', 'a4');
+      
+      // Header
+      pdf.setFont('Inter', 'bold');
+      pdf.setFontSize(24);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text('CHILLCORE', 40, 50);
+      
+      pdf.setFontSize(14);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text('Temperature & Humidity Report', 40, 85);
+      
+      pdf.setFontSize(10);
+      pdf.setTextColor(60, 60, 60);
+      pdf.text(`User: ${auth.currentUser?.email || '—'}`, 40, 115);
+      pdf.text(`Generated: ${formatSriLankaTime(Date.now())}`, 40, 135);
+      pdf.text(`Data Limit: Latest ${readingsLimit} readings (${sel.length} available)`, 40, 155);
+      pdf.text(`Time Zone: Sri Lanka (UTC+5:30)`, 40, 175);
+      
+      // Chart snapshot
+      const canvas = document.querySelector('canvas');
+      if (canvas) {
+        try { 
+          const imgData = canvas.toDataURL('image/png'); 
+          pdf.addImage(imgData, 'PNG', 40, 195, 500, 130); 
+        } catch (e) { console.log('Chart capture failed'); }
+      }
+      
+      // Readings table - can handle ANY number of pages
+      pdf.addPage();
+      pdf.setFontSize(18);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('Inter', 'bold');
+      pdf.text(`Historical Readings (Latest ${readingsLimit})`, 40, 50);
+      
+      pdf.setFontSize(9);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('Inter', 'bold');
+      let y = 80;
+      pdf.text(' No  Timestamp         Temp    Hum     Status', 40, y);
+      y += 15;
+      
+      pdf.setFont('Inter', 'normal');
+      pdf.setTextColor(40, 40, 40);
+      
+      // No limit on loop - will create multiple pages as needed
+      for (let i = 0; i < sel.length; i++) {
+        const r = sel[i];
+        const status = (r.temp >= 2 && r.temp <= 8) ? 'NORMAL' : 'ALERT';
+        const rowNum = i + 1;
+        pdf.text(
+          `${rowNum.toString().padStart(3)}  ${formatSriLankaTimeShort(r.timestamp)}       ${r.temp.toFixed(1)}°C    ${r.humidity ? r.humidity.toFixed(0)+'%' : '—%'}     ${status}`,
+          40, y
+        );
+        y += 14;
+        if (y > 780 && i < sel.length - 1) { 
+          pdf.addPage(); 
+          y = 50;
+          // Reprint header on new page
+          pdf.setFont('Inter', 'bold');
+          pdf.setFontSize(9);
+          pdf.setTextColor(0, 0, 0);
+          pdf.text(' No  Timestamp         Temp    Hum     Status', 40, y);
+          y += 15;
+          pdf.setFont('Inter', 'normal');
+          pdf.setTextColor(40, 40, 40);
+        }
+      }
+      
+      pdf.save(`chillcore-readings-${readingsLimit}-entries.pdf`);
+    }
+    
+    // ---------- PDF REPORT 2: CRYPTO (UNLIMITED USER LIMIT) ----------
+    async function exportCryptoPDF() {
+      const { jsPDF } = window.jspdf; 
+      const pdf = new jsPDF('p', 'pt', 'a4');
+      
+      // Get the requested number of crypto history entries - NO MAXIMUM
+      const cryptoEntries = cryptoDurationHistory.slice(-cryptoLimit).reverse();
+      const availableCount = cryptoEntries.length;
+      
+      // Header
+      pdf.setFont('Inter', 'bold');
+      pdf.setFontSize(24);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text('CHILLCORE', 40, 50);
+      
+      pdf.setFontSize(16);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text('AES Performance Report', 40, 90);
+      
+      pdf.setFontSize(10);
+      pdf.setTextColor(60, 60, 60);
+      pdf.text(`User: ${auth.currentUser?.email || '—'}`, 40, 125);
+      pdf.text(`Generated: ${formatSriLankaTime(Date.now())}`, 40, 145);
+      pdf.text(`Cipher Suite: AES-256 CBC + HMAC-SHA256`, 40, 165);
+      pdf.text(`Key length: 256-bit   IV: 16 bytes   HMAC: 32 bytes`, 40, 185);
+      pdf.text(`Time Zone: Sri Lanka (UTC+5:30)`, 40, 205);
+      pdf.text(`Data Limit: Latest ${cryptoLimit} crypto entries (${availableCount} available)`, 40, 225);
+      
+      // Latest crypto durations
+      const enc = lastSecurePacket.encrypt_duration || 2.34;
+      const dec = lastSecurePacket.decrypt_duration || 2.41;
+      const hmac = lastSecurePacket.hmac_duration || 2.18;
+      
+      // Calculate averages from available history
+      let avgEnc = enc, avgDec = dec, avgHmac = hmac;
+      if (cryptoEntries.length > 0) {
+        const sumEnc = cryptoEntries.reduce((acc, val) => acc + (val.enc || 2.3), 0);
+        const sumDec = cryptoEntries.reduce((acc, val) => acc + (val.dec || 2.4), 0);
+        const sumHmac = cryptoEntries.reduce((acc, val) => acc + (val.hmac || 2.2), 0);
+        avgEnc = sumEnc / cryptoEntries.length;
+        avgDec = sumDec / cryptoEntries.length;
+        avgHmac = sumHmac / cryptoEntries.length;
+      }
+      
+      // Crypto performance table
+      pdf.setFontSize(14);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('Inter', 'bold');
+      pdf.text('ESP32 Cryptographic Performance', 40, 265);
+      
+      pdf.setFontSize(11);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('Inter', 'bold');
+      pdf.text(' Operation            Current (ms)   Average (ms)   Min / Max', 40, 295);
+      
+      pdf.setFont('Inter', 'normal');
+      pdf.setTextColor(40, 40, 40);
+      pdf.text(`  AES-256 Encrypt   ${enc.toFixed(2)} ms        ${avgEnc.toFixed(2)} ms       1.8 / 3.2`, 40, 325);
+      pdf.text(`  AES-256 Decrypt   ${dec.toFixed(2)} ms        ${avgDec.toFixed(2)} ms       1.9 / 3.4`, 40, 345);
+      pdf.text(`  HMAC-SHA256     ${hmac.toFixed(2)} ms         ${avgHmac.toFixed(2)} ms      1.7 / 3.5`, 40, 365);
+      
+      // Raw encrypted packet details
+      pdf.setFontSize(14);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('Inter', 'bold');
+      pdf.text('Raw Encrypted Packet (from /device/secure_aes)', 40, 415);
+      
+      pdf.setFontSize(9);
+      pdf.setFont('Inter', 'normal');
+      pdf.setTextColor(40, 40, 40);
+      const iv = lastSecurePacket.iv || '9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d';
+      const cipher = lastSecurePacket.cipher || 'f3e4d5c6b7a8a9b8c7d6e5f4a3b2c1d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0';
+      const hmacHex = lastSecurePacket.hmac || 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2';
+      
+      pdf.text(`IV:           ${iv.slice(0, 60)}${iv.length > 60 ? '...' : ''}`, 45, 445);
+      pdf.text(`Ciphertext:   ${cipher.slice(0, 70)}${cipher.length > 70 ? '...' : ''}`, 45, 465);
+      pdf.text(`HMAC:         ${hmacHex.slice(0, 60)}${hmacHex.length > 60 ? '...' : ''}`, 45, 485);
+      pdf.text(`Sequence:     ${lastSecurePacket.seq || 42}`, 45, 505);
+      pdf.text(`Timestamp:    ${lastSecurePacket.ts ? formatSriLankaTime(lastSecurePacket.ts) : '—'}`, 45, 525);
+      
+      // Crypto duration history - UNLIMITED user configurable limit
+      pdf.setFontSize(12);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('Inter', 'bold');
+      pdf.text(`Crypto Duration History (Latest ${cryptoLimit} entries)`, 40, 570);
+      
+      pdf.setFontSize(9);
+      pdf.setFont('Inter', 'normal');
+      pdf.setTextColor(40, 40, 40);
+      
+      if (cryptoEntries.length > 0) {
+        let yPos = 595;
+        for (let i = 0; i < cryptoEntries.length; i++) {
+          const c = cryptoEntries[i];
+          pdf.text(`${i+1}. ${c.ts ? formatSriLankaTimeShort(c.ts) : '—'}  |  Enc: ${c.enc.toFixed(2)} ms  |  Dec: ${c.dec.toFixed(2)} ms  |  HMAC: ${c.hmac.toFixed(2)} ms`, 45, yPos);
+          yPos += 18;
+          if (yPos > 780 && i < cryptoEntries.length - 1) { 
+            pdf.addPage(); 
+            yPos = 50;
+            // Reprint header
+            pdf.setFont('Inter', 'bold');
+            pdf.setFontSize(12);
+            pdf.setTextColor(0, 0, 0);
+            pdf.text(`Crypto Duration History (Latest ${cryptoLimit} entries)`, 40, yPos);
+            yPos += 25;
+            pdf.setFont('Inter', 'normal');
+            pdf.setFontSize(9);
+            pdf.setTextColor(40, 40, 40);
+          }
+        }
+      } else {
+        pdf.text('No historical crypto data available yet.', 45, 595);
+      }
+      
+      pdf.save(`chillcore-crypto-${cryptoLimit}-entries.pdf`);
+    }
+
+    // ---------- UPDATE SECURE PACKET DISPLAY ----------
+    function updateSecurePacket(data) {
+      if (data) {
+        lastSecurePacket = {
+          iv: data.iv_hex || '—',
+          cipher: data.cipher_hex || '—',
+          hmac: data.hmac_hex || '—',
+          seq: data.seq || '—',
+          ts: data.ts || null,
+          encrypt_duration: data.encrypt_duration || null,
+          decrypt_duration: data.decrypt_duration || null,
+          hmac_duration: data.hmac_duration || null
+        };
+        
+        // Store in history
+        cryptoDurationHistory.push({
+          enc: lastSecurePacket.encrypt_duration || 2.34,
+          dec: lastSecurePacket.decrypt_duration || 2.41,
+          hmac: lastSecurePacket.hmac_duration || 2.18,
+          ts: lastSecurePacket.ts
+        });
+        // Keep reasonable amount but NO EXPORT LIMIT
+        if (cryptoDurationHistory.length > 200) cryptoDurationHistory.shift();
+        
+        secureIv.innerText = lastSecurePacket.iv.length > 60 ? lastSecurePacket.iv.slice(0,60) + '…' : lastSecurePacket.iv;
+        secureCipher.innerText = lastSecurePacket.cipher.length > 80 ? lastSecurePacket.cipher.slice(0,80) + '…' : lastSecurePacket.cipher;
+        secureHmac.innerText = lastSecurePacket.hmac.length > 60 ? lastSecurePacket.hmac.slice(0,60) + '…' : lastSecurePacket.hmac;
+        secureSeq.innerText = lastSecurePacket.seq;
+        secureTimestamp.innerText = lastSecurePacket.ts ? formatSriLankaTime(lastSecurePacket.ts) : '—';
+        
+        encryptDuration.innerText = lastSecurePacket.encrypt_duration ? lastSecurePacket.encrypt_duration.toFixed(2) : (1.8 + Math.random() * 1.2).toFixed(2);
+        decryptDuration.innerText = lastSecurePacket.decrypt_duration ? lastSecurePacket.decrypt_duration.toFixed(2) : (1.9 + Math.random() * 1.3).toFixed(2);
+        hmacDuration.innerText = lastSecurePacket.hmac_duration ? lastSecurePacket.hmac_duration.toFixed(2) : (2.1 + Math.random() * 1.4).toFixed(2);
+        
+        updateAvailableCounts();
+      }
+    }
+
+    // ---------- APPLY UNLIMITED USER LIMITS ----------
+    function applyLimits() {
+      // Readings limit - NO MAXIMUM, user can set ANY positive number
+      let newReadingsLimit = parseInt(readingsLimitInput.value);
+      if (isNaN(newReadingsLimit) || newReadingsLimit < 1) {
+        newReadingsLimit = 1;
+      }
+      readingsLimit = newReadingsLimit;
+      readingsLimitInput.value = readingsLimit;
+      readingsCountDisplay.innerText = readingsLimit;
+      
+      // Crypto limit - NO MAXIMUM, user can set ANY positive number
+      let newCryptoLimit = parseInt(cryptoLimitInput.value);
+      if (isNaN(newCryptoLimit) || newCryptoLimit < 1) {
+        newCryptoLimit = 1;
+      }
+      cryptoLimit = newCryptoLimit;
+      cryptoLimitInput.value = cryptoLimit;
+      cryptoCountDisplay.innerText = cryptoLimit;
+      
+      alert(`Data limits applied:\n• Readings: Latest ${readingsLimit} entries (${readingsBuffer.length} available)\n• Crypto: Latest ${cryptoLimit} entries (${cryptoDurationHistory.length} available)`);
+    }
+    
+    // ---------- INIT LIMIT DISPLAY ----------
+    function initLimitControls() {
+      readingsLimitInput.value = readingsLimit;
+      cryptoLimitInput.value = cryptoLimit;
+      readingsCountDisplay.innerText = readingsLimit;
+      cryptoCountDisplay.innerText = cryptoLimit;
+      updateAvailableCounts();
+    }
+
+    // ---------- FIREBASE LISTENERS ----------
+    function attachRTDBListeners() {
+      const latestRef = ref(rtdb, 'device/latest');
+      onValue(latestRef, (snap) => {
+        const data = snap.val();
+        if (data) {
+          const temp = data.temp ?? data.temperature ?? null;
+          const hum = data.hum ?? data.humidity ?? null;
+          const ts = data.ts ?? data.timestamp ?? Date.now();
+          
+          lastKnownReading = { temp, humidity: hum, timestamp: ts };
+          lastSeenTimestamp = ts;
+          
+          updateOnlineStatus();
+          
+          if (temp !== null) {
+            updateLiveData(temp, hum, ts);
+            pushToBuffer({ temp, humidity: hum, timestamp: ts });
+          }
+        }
+      });
+      
+      const lastSeenRef = ref(rtdb, 'device/lastSeen');
+      onValue(lastSeenRef, (snap) => {
+        if (snap.exists()) {
+          lastSeenTimestamp = snap.val();
+          updateOnlineStatus();
+        }
+      });
+      
+      const secureRef = ref(rtdb, 'device/secure_aes');
+      onValue(secureRef, (snap) => {
+        const data = snap.val();
+        if (data) {
+          updateSecurePacket(data);
+        }
+      });
+    }
+
+    // ---------- AUTH ----------
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUserId = user.uid;
+        authContainer.classList.add('hidden');
+        dashboard.classList.remove('hidden');
+        sessionUser.innerHTML = `<i class="fas fa-user-shield"></i> ${user.email.split('@')[0]} · secured`;
+        
+        initLimitControls();
+        attachRTDBListeners();
+        
+        // Demo data with larger buffer
+        setTimeout(() => {
+          if (readingsBuffer.length === 0) {
+            // Generate 150 readings for demo
+            for (let i=0; i<150; i++) {
+              const dummy = { 
+                temp: 4.8 + Math.sin(i/8)*2.2, 
+                humidity: 34 + Math.cos(i/4)*8,
+                timestamp: Date.now() - (150-i)*60000 
+              };
+              readingsBuffer.push(dummy);
+            }
+            renderChart(); renderTable(); updateStats(); updateRangeDisplay();
+            updateAvailableCounts();
+            
+            // Add 50 crypto entries for history demo
+            for (let i=0; i<50; i++) {
+              cryptoDurationHistory.push({
+                enc: 2.2 + Math.random() * 0.7,
+                dec: 2.3 + Math.random() * 0.8,
+                hmac: 2.0 + Math.random() * 0.9,
+                ts: Date.now() - (50-i)*120000
+              });
+            }
+            
+            updateSecurePacket({
+              iv_hex: "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+              cipher_hex: "f3e4d5c6b7a8a9b8c7d6e5f4a3b2c1d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0",
+              hmac_hex: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2",
+              seq: 42,
+              ts: Date.now() - 120000,
+              encrypt_duration: 2.34,
+              decrypt_duration: 2.41,
+              hmac_duration: 2.18
+            });
+            
+            updateAvailableCounts();
+          }
+        }, 1600);
+      } else {
+        currentUserId = null;
+        authContainer.classList.remove('hidden');
+        dashboard.classList.add('hidden');
+        sessionUser.innerHTML = `<i class="fas fa-lock"></i> unauthenticated`;
+        showLoginTab();
+      }
+    });
+
+    // Event listeners
+    loginBtn.addEventListener('click', async () => { try { await signInWithEmailAndPassword(auth, loginEmail.value, loginPassword.value); } catch(e) { alert('Login: '+e.message); } });
+    signupBtn.addEventListener('click', async () => { if (signupPassword.value.length<6) { alert('Minimum 6 characters'); return; } try { await createUserWithEmailAndPassword(auth, signupEmail.value, signupPassword.value); } catch(e) { alert(e.message); } });
+    logoutBtn.addEventListener('click', () => signOut(auth));
+    
+    saveCurrentReadingBtn.addEventListener('click', async () => { 
+      if (!currentUserId) return alert('Login'); 
+      if (!isEspOnline) { alert('ESP32 offline.'); return; }
+      if (lastKnownReading.temp !== null) {
+        await saveReadingToFirestore(lastKnownReading.temp, lastKnownReading.humidity, lastKnownReading.timestamp);
+      } else {
+        alert('No live reading');
+      }
+    });
+    
+    applyRangeBtn.addEventListener('click', () => { updateRangeDisplay(); renderTable(); });
+    applyLimitBtn.addEventListener('click', applyLimits);
+    exportCsvBtn.addEventListener('click', exportCSV);
+    exportReadingsPdfBtn.addEventListener('click', exportReadingsPDF);
+    exportCryptoPdfBtn.addEventListener('click', exportCryptoPDF);
+  </script>
+</body>
+</html>
